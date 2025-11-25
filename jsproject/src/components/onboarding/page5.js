@@ -35,7 +35,7 @@ export function page5() {
             pageIndicator(2),
                     El({
                         element:"button",
-                        innerText:"Next",
+                        innerText:"Get Started",
                         className:"next-btn text-amber-50 bg-black w-[85%] h-10 rounded-3xl"
                     })
         ]
