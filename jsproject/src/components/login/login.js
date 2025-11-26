@@ -1,7 +1,12 @@
 import { El } from "../../utils/el";
-import { Signup } from "../login/signup";
+import {
+  PASSWORD_RULE,
+  PASSWORD_RULE_MESSAGE,
+} from "./passwordRules";
 
-export function Login() {
+export function Login({ onSignupRequested } = {}) {
+  let isSubmitting = false;
+
   const usernameInput = El({
     element: "input",
     type: "text",
@@ -52,20 +57,49 @@ export function Login() {
     ],
   });
 
+  const passwordHint = El({
+    element: "p",
+    innerText: PASSWORD_RULE_MESSAGE,
+    className: "text-xs text-gray-500 text-center",
+  });
+
+  const statusMessage = El({
+    element: "p",
+    innerText: "",
+    className: "text-sm text-center text-gray-500 w-[80%] min-h-[20px]",
+  });
+
   const loginBtn = El({
     element: "button",
     innerText: "Signin",
     disabled: true,
     className:
-      "w-[80%] h-12 bg-gray-400 text-white rounded-full transition cursor-default absolute bottom-5",
+      "w-[80%] h-12 bg-gray-400 text-white rounded-full transition cursor-default absolute bottom-6",
   });
 
-  function checkInputs() {
+  const setStatus = (message = "", type = "neutral") => {
+    statusMessage.innerText = message;
+    statusMessage.classList.remove("text-red-500", "text-green-600", "text-gray-500");
+    const colorClass =
+      type === "success"
+        ? "text-green-600"
+        : type === "error"
+        ? "text-red-500"
+        : "text-gray-500";
+    statusMessage.classList.add(colorClass);
+  };
+
+  const canSubmit = () => {
     const username = usernameInput.value.trim();
     const password = passwordInput.value.trim();
-    const passwordPattern = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
+    return Boolean(username && PASSWORD_RULE.test(password));
+  };
 
-    if (username && passwordPattern.test(password)) {
+  const updateButtonState = () => {
+    if (isSubmitting) {
+      return;
+    }
+    if (canSubmit()) {
       loginBtn.disabled = false;
       loginBtn.classList.remove("bg-gray-400", "cursor-default");
       loginBtn.classList.add("bg-black", "cursor-pointer");
@@ -74,10 +108,16 @@ export function Login() {
       loginBtn.classList.add("bg-gray-400", "cursor-default");
       loginBtn.classList.remove("bg-black", "cursor-pointer");
     }
-  }
+  };
 
-  usernameInput.addEventListener("input", checkInputs);
-  passwordInput.addEventListener("input", checkInputs);
+  usernameInput.addEventListener("input", () => {
+    setStatus("");
+    updateButtonState();
+  });
+  passwordInput.addEventListener("input", () => {
+    setStatus("");
+    updateButtonState();
+  });
 
   toggleIcon.addEventListener("click", () => {
     if (passwordInput.type === "password") {
@@ -90,35 +130,57 @@ export function Login() {
   });
 
   loginBtn.addEventListener("click", async () => {
-    if (loginBtn.disabled) return;
+    if (!canSubmit() || isSubmitting) {
+      return;
+    }
 
-    const res = await fetch("http://localhost:3000/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        username: usernameInput.value,
-        password: passwordInput.value,
-      }),
-    });
+    isSubmitting = true;
+    loginBtn.disabled = true;
+    loginBtn.innerText = "Signing in...";
+    loginBtn.classList.add("bg-gray-400", "cursor-default");
+    loginBtn.classList.remove("bg-black", "cursor-pointer");
+    setStatus("Signing in...", "neutral");
 
-    const data = await res.json();
-    if (res.ok && data.token) {
+    try {
+      const res = await fetch("http://localhost:3000/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: usernameInput.value.trim(),
+          password: passwordInput.value.trim(),
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.token) {
+        throw new Error(data.message || "Login failed");
+      }
+
       localStorage.setItem("token", data.token);
-      alert("Logged in successfully!");
-    } else {
-      alert(data.message || "Login failed");
+      setStatus("Logged in successfully.", "success");
+    } catch (error) {
+      const message =
+        error.message === "Failed to fetch"
+          ? "Unable to reach the server. Please try again."
+          : error.message;
+      setStatus(message, "error");
+    } finally {
+      isSubmitting = false;
+      loginBtn.innerText = "Signin";
+      updateButtonState();
     }
   });
 
   const signupLink = El({
     element: "p",
     innerText: "Signup",
-    className: "text-black cursor-pointer text-center mt-3",
+    className: "text-black cursor-pointer text-center",
   });
 
   signupLink.addEventListener("click", () => {
-    document.body.innerHTML = "";
-    document.body.appendChild(Signup());
+    if (typeof onSignupRequested === "function") {
+      onSignupRequested();
+    }
   });
 
   return El({
@@ -138,9 +200,10 @@ export function Login() {
       }),
       El({
         element: "div",
-        className: "flex flex-col w-[80%] gap-5",
-        children: [usernameWrapper, passwordWrapper],
+        className: "flex flex-col w-[80%] gap-3",
+        children: [usernameWrapper, passwordWrapper, passwordHint],
       }),
+      statusMessage,
       loginBtn,
       signupLink,
     ],

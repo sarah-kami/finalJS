@@ -4,8 +4,21 @@ import { page3 } from "./page3";
 import { page4 } from "./page4";
 import { page5 } from "./page5";
 
-export function startOnboarding(container) {
-  const pages = [page1, page2, page3, page4, page5];
+export function startOnboarding(container, options = {}) {
+  const pages = [
+    () => page1(),
+    () => page2(),
+    () => page3(),
+    () => page4(),
+    () =>
+      page5({
+        onStart: () => {
+          if (typeof options.onFinished === "function") {
+            options.onFinished();
+          }
+        },
+      }),
+  ];
   let currentPage = 0;
   function showPage(index) {
     container.innerHTML = "";
