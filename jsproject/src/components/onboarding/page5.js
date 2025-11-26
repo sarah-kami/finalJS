@@ -36,7 +36,7 @@ export function page5() {
                     El({
                         element:"button",
                         innerText:"Get Started",
-                        className:"next-btn text-amber-50 bg-black w-[85%] h-10 rounded-3xl"
+                        className:"start-btn text-amber-50 bg-black w-[85%] h-10 rounded-3xl"
                     })
         ]
     })
