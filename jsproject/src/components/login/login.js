@@ -3,8 +3,9 @@ import {
   PASSWORD_RULE,
   PASSWORD_RULE_MESSAGE,
 } from "./passwordRules";
+import { API_BASE_URL } from "../../utils/api";
 
-export function Login({ onSignupRequested } = {}) {
+export function Login({ onSignupRequested, onAuthenticated } = {}) {
   let isSubmitting = false;
 
   const usernameInput = El({
@@ -142,7 +143,7 @@ export function Login({ onSignupRequested } = {}) {
     setStatus("Signing in...", "neutral");
 
     try {
-      const res = await fetch("http://localhost:3000/auth/login", {
+      const res = await fetch(`${API_BASE_URL}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -156,8 +157,15 @@ export function Login({ onSignupRequested } = {}) {
         throw new Error(data.message || "Login failed");
       }
 
+      const userPayload = data.user || {
+        username: usernameInput.value.trim(),
+      };
       localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(userPayload));
       setStatus("Logged in successfully.", "success");
+      if (typeof onAuthenticated === "function") {
+        onAuthenticated({ token: data.token, user: userPayload });
+      }
     } catch (error) {
       const message =
         error.message === "Failed to fetch"

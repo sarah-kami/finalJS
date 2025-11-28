@@ -20,6 +20,7 @@ export function startOnboarding(container, options = {}) {
       }),
   ];
   let currentPage = 0;
+
   function showPage(index) {
     container.innerHTML = "";
     const pageElement = pages[index]();
